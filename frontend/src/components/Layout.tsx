@@ -134,10 +134,7 @@ export function Layout() {
             <Menu className="h-5 w-5" />
           </button>
 
-          <div className="hidden flex-1 sm:block">
-            <p className="text-sm font-semibold text-slate-700">DamaStore</p>
-            <p className="text-xs text-slate-500">Manajemen Toko · Fase 1</p>
-          </div>
+          
 
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right sm:block">
