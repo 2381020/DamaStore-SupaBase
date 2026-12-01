@@ -4,10 +4,13 @@ import type { FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
+  Boxes,
   Eye,
   EyeOff,
   Loader2,
+  ShieldCheck,
   Store,
+  TrendingUp,
 } from 'lucide-react'
 
 import { apiErrorMessage } from '../../lib/api'
@@ -17,6 +20,24 @@ import {
 } from '../../lib/permissions'
 import { Button } from '../../components/ui/Button'
 import { useAuth } from './AuthContext'
+
+const highlights = [
+  {
+    icon: Boxes,
+    title: 'Inventaris Terpusat',
+    text: 'Pantau stok dan produk dalam satu tempat.',
+  },
+  {
+    icon: TrendingUp,
+    title: 'Analisis Bisnis',
+    text: 'Pahami produk terlaris dan performa toko.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Akses Berbasis Peran',
+    text: 'Owner, admin, dan kasir dengan hak akses terpisah.',
+  },
+]
 
 const currentYear = new Date().getFullYear()
 
@@ -84,153 +105,176 @@ export function LoginPage() {
     <main className="grid min-h-screen bg-white lg:grid-cols-2">
 
       {/* LEFT PANEL - BRANDING */}
-      <section className="
-        relative flex min-h-[380px] flex-col
-        justify-between overflow-hidden
-        bg-gradient-to-br
-        from-[#45A9C4]
-        via-[#2786A0]
-        to-[#174858]
-        px-8 py-10 text-white
-        sm:px-12 sm:py-12
-        lg:min-h-screen lg:px-16 lg:py-14
-      ">
+      <section
+        className="
+          relative flex min-h-[380px] flex-col
+          justify-between overflow-hidden
+          bg-gradient-to-br
+          from-emerald-700
+          via-emerald-800
+          to-slate-900
+          px-8 py-10 text-white
+          sm:px-12 sm:py-12
+          lg:min-h-screen lg:px-16 lg:py-14
+        "
+      >
 
         {/* Decorative Background */}
-        <div className="
-          pointer-events-none absolute -right-32
-          -top-32 h-96 w-96 rounded-full
-          border border-white/10
-        " />
+        <div
+          className="
+            pointer-events-none absolute
+            -right-32 -top-32
+            h-96 w-96 rounded-full
+            border border-white/10
+          "
+        />
 
-        <div className="
-          pointer-events-none absolute -bottom-48
-          -left-32 h-[500px] w-[500px]
-          rounded-full border border-white/10
-        " />
+        <div
+          className="
+            pointer-events-none absolute
+            -bottom-48 -left-32
+            h-[500px] w-[500px]
+            rounded-full border border-white/10
+          "
+        />
 
         {/* Logo */}
         <div className="relative z-10 flex items-center gap-4">
-          <div className="
-            flex h-14 w-14 items-center
-            justify-center rounded-2xl
-            bg-white/15 ring-1 ring-white/30
-            backdrop-blur-sm
-          ">
+          <div
+            className="
+              flex h-14 w-14 items-center
+              justify-center rounded-2xl
+              bg-white/15 ring-1 ring-white/30
+              backdrop-blur-sm
+            "
+          >
             <Store className="h-8 w-8" />
           </div>
 
           <div>
-            <h1 className="
-              text-2xl font-bold tracking-[0.12em]
-            ">
+            <h1 className="text-2xl font-bold tracking-[0.12em]">
               DAMASTORE
             </h1>
 
-            <p className="
-              text-xs font-medium tracking-[0.2em]
-              text-white/75
-            ">
+            <p className="text-xs font-medium tracking-[0.2em] text-emerald-200/80">
               MANAGEMENT SYSTEM
             </p>
           </div>
         </div>
 
         {/* Main Branding Content */}
-        <div className="
-          relative z-10 my-12 max-w-xl
-          lg:my-0
-        ">
-          <span className="
-            inline-flex items-center rounded-full
-            border border-white/30 bg-white/10
-            px-4 py-2 text-xs font-bold
-            tracking-widest text-white
-          ">
+        <div className="relative z-10 my-12 max-w-xl lg:my-0">
+
+          <span
+            className="
+              inline-flex items-center
+              rounded-full border border-white/30
+              bg-white/10 px-4 py-2
+              text-xs font-bold tracking-widest
+              text-white
+            "
+          >
             SMART STORE SYSTEM
           </span>
 
-          <h2 className="
-            mt-7 max-w-lg text-4xl
-            font-extrabold leading-tight
-            tracking-tight sm:text-5xl
-          ">
+          <h2
+            className="
+              mt-7 max-w-lg text-4xl
+              font-extrabold leading-tight
+              tracking-tight sm:text-5xl
+            "
+          >
             Manage Your Store.
             <br />
             Grow Your Business.
           </h2>
 
-          <p className="
-            mt-6 max-w-lg text-base
-            leading-relaxed text-white/85
-            sm:text-lg
-          ">
+          <p
+            className="
+              mt-6 max-w-lg text-base
+              leading-relaxed text-emerald-100/85
+              sm:text-lg
+            "
+          >
             Selamat datang di DamaStore.
             Kelola inventaris, transaksi, keuangan,
             dan performa bisnis toko Anda dalam
             satu platform terintegrasi.
           </p>
 
-          {/* Small Features */}
-          <div className="
-            mt-8 flex flex-wrap gap-3
-          ">
-            {['Inventory', 'Transactions', 'Analytics'].map(
-              (item) => (
-                <span
-                  key={item}
-                  className="
-                    rounded-lg border border-white/20
-                    bg-white/10 px-3 py-2
-                    text-xs font-medium text-white/90
-                  "
+          {/* Highlights */}
+          <ul className="mt-8 space-y-5">
+            {highlights.map((item) => {
+              const Icon = item.icon
+
+              return (
+                <li
+                  key={item.title}
+                  className="flex items-start gap-3"
                 >
-                  {item}
-                </span>
+                  <div
+                    className="
+                      mt-0.5 flex h-10 w-10
+                      shrink-0 items-center
+                      justify-center rounded-xl
+                      bg-white/10
+                      ring-1 ring-white/20
+                    "
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      {item.title}
+                    </p>
+
+                    <p className="mt-1 text-sm text-emerald-100/70">
+                      {item.text}
+                    </p>
+                  </div>
+                </li>
               )
-            )}
-          </div>
+            })}
+          </ul>
         </div>
 
         {/* Footer */}
-        <div className="
-          relative z-10 border-t
-          border-white/15 pt-5
-        ">
-          <p className="
-            text-xs text-white/65
-            sm:text-sm
-          ">
-            © {currentYear} DamaStore.
-            All rights reserved.
+        <div
+          className="
+            relative z-10 border-t
+            border-white/15 pt-5
+          "
+        >
+          <p className="text-xs text-emerald-200/60 sm:text-sm">
+            © {currentYear} DamaStore. All rights reserved.
           </p>
         </div>
-
       </section>
 
       {/* RIGHT PANEL - LOGIN */}
-      <section className="
-        flex min-h-[560px] items-center
-        justify-center bg-white
-        px-6 py-16 sm:px-12
-        lg:min-h-screen lg:px-16
-      ">
-
+      <section
+        className="
+          flex min-h-[560px] items-center
+          justify-center bg-white
+          px-6 py-16 sm:px-12
+          lg:min-h-screen lg:px-16
+        "
+      >
         <div className="w-full max-w-md">
 
           {/* Heading */}
           <div className="mb-10">
-            <h2 className="
-              text-3xl font-extrabold
-              tracking-tight text-slate-800
-            ">
+            <h2
+              className="
+                text-3xl font-extrabold
+                tracking-tight text-slate-800
+              "
+            >
               Sign In
             </h2>
 
-            <p className="
-              mt-3 text-sm leading-relaxed
-              text-slate-400 sm:text-base
-            ">
+            <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
               Welcome back to{' '}
               <span className="font-semibold text-slate-500">
                 DamaStore.
@@ -246,7 +290,7 @@ export function LoginPage() {
             className="space-y-6"
           >
 
-            {/* Identifier */}
+            {/* Email / Username */}
             <div>
               <label
                 htmlFor="identifier"
@@ -267,17 +311,19 @@ export function LoginPage() {
                   setError(null)
                 }}
                 disabled={submitting}
+                required
+                aria-invalid={Boolean(error)}
                 className="
                   h-16 w-full rounded-2xl
                   border border-transparent
-                  bg-[#F3F5F7] px-5
+                  bg-slate-100 px-5
                   text-sm text-slate-700
                   outline-none transition-all
                   placeholder:text-slate-400
-                  focus:border-[#2996B5]
+                  focus:border-emerald-600
                   focus:bg-white
                   focus:ring-4
-                  focus:ring-[#2996B5]/10
+                  focus:ring-emerald-600/10
                   disabled:cursor-not-allowed
                   disabled:opacity-60
                 "
@@ -305,17 +351,19 @@ export function LoginPage() {
                   setError(null)
                 }}
                 disabled={submitting}
+                required
+                aria-invalid={Boolean(error)}
                 className="
                   h-16 w-full rounded-2xl
                   border border-transparent
-                  bg-[#F3F5F7] px-5 pr-14
+                  bg-slate-100 px-5 pr-14
                   text-sm text-slate-700
                   outline-none transition-all
                   placeholder:text-slate-400
-                  focus:border-[#2996B5]
+                  focus:border-emerald-600
                   focus:bg-white
                   focus:ring-4
-                  focus:ring-[#2996B5]/10
+                  focus:ring-emerald-600/10
                   disabled:cursor-not-allowed
                   disabled:opacity-60
                 "
@@ -334,7 +382,7 @@ export function LoginPage() {
                   absolute right-5 top-1/2
                   -translate-y-1/2
                   text-slate-400 transition-colors
-                  hover:text-[#2996B5]
+                  hover:text-emerald-600
                   disabled:opacity-50
                 "
               >
@@ -370,14 +418,14 @@ export function LoginPage() {
                 justify-center gap-3
                 rounded-2xl border-0
                 bg-gradient-to-r
-                from-[#299DBB] to-[#21819E]
+                from-emerald-600 to-emerald-700
                 text-sm font-bold uppercase
                 tracking-wide text-white
-                shadow-lg shadow-[#2996B5]/20
+                shadow-lg shadow-emerald-700/20
                 transition-all duration-200
                 hover:-translate-y-0.5
                 hover:shadow-xl
-                hover:shadow-[#2996B5]/25
+                hover:shadow-emerald-700/25
                 disabled:translate-y-0
                 disabled:cursor-not-allowed
                 disabled:opacity-70
@@ -395,12 +443,9 @@ export function LoginPage() {
                 </>
               )}
             </Button>
-
           </form>
-
         </div>
       </section>
-
     </main>
   )
 }
