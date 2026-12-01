@@ -290,21 +290,14 @@ export function LoginPage() {
             className="space-y-6"
           >
 
-            {/* Email / Username */}
-            <div>
-              <label
-                htmlFor="identifier"
-                className="sr-only"
-              >
-                Email atau Username
-              </label>
-
+            {/* Email / Username - Floating Label */}
+            <div className="relative">
               <input
                 id="identifier"
                 name="identifier"
                 type="text"
                 autoComplete="username"
-                placeholder="Email atau Username"
+                placeholder=" "
                 value={identifier}
                 onChange={(event) => {
                   setIdentifier(event.target.value)
@@ -314,12 +307,11 @@ export function LoginPage() {
                 required
                 aria-invalid={Boolean(error)}
                 className="
-                  h-16 w-full rounded-2xl
+                  peer h-16 w-full rounded-2xl
                   border border-transparent
-                  bg-slate-100 px-5
+                  bg-slate-100 px-5 pt-6 pb-2
                   text-sm text-slate-700
-                  outline-none transition-all
-                  placeholder:text-slate-400
+                  outline-none transition-all duration-200
                   focus:border-emerald-600
                   focus:bg-white
                   focus:ring-4
@@ -328,23 +320,39 @@ export function LoginPage() {
                   disabled:opacity-60
                 "
               />
+
+              <label
+                htmlFor="identifier"
+                className="
+                  pointer-events-none absolute left-5 top-2
+                  text-xs font-medium text-emerald-700
+                  transition-all duration-200
+
+                  peer-placeholder-shown:top-1/2
+                  peer-placeholder-shown:-translate-y-1/2
+                  peer-placeholder-shown:text-sm
+                  peer-placeholder-shown:font-normal
+                  peer-placeholder-shown:text-slate-400
+
+                  peer-focus:top-2
+                  peer-focus:translate-y-0
+                  peer-focus:text-xs
+                  peer-focus:font-medium
+                  peer-focus:text-emerald-600
+                "
+              >
+                Email atau Username
+              </label>
             </div>
 
-            {/* Password */}
+            {/* Password - Floating Label */}
             <div className="relative">
-              <label
-                htmlFor="password"
-                className="sr-only"
-              >
-                Password
-              </label>
-
               <input
                 id="password"
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
-                placeholder="Password"
+                placeholder=" "
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
@@ -354,12 +362,11 @@ export function LoginPage() {
                 required
                 aria-invalid={Boolean(error)}
                 className="
-                  h-16 w-full rounded-2xl
+                  peer h-16 w-full rounded-2xl
                   border border-transparent
-                  bg-slate-100 px-5 pr-14
+                  bg-slate-100 px-5 pr-14 pt-6 pb-2
                   text-sm text-slate-700
-                  outline-none transition-all
-                  placeholder:text-slate-400
+                  outline-none transition-all duration-200
                   focus:border-emerald-600
                   focus:bg-white
                   focus:ring-4
@@ -369,6 +376,30 @@ export function LoginPage() {
                 "
               />
 
+              <label
+                htmlFor="password"
+                className="
+                  pointer-events-none absolute left-5 top-2
+                  text-xs font-medium text-emerald-700
+                  transition-all duration-200
+
+                  peer-placeholder-shown:top-1/2
+                  peer-placeholder-shown:-translate-y-1/2
+                  peer-placeholder-shown:text-sm
+                  peer-placeholder-shown:font-normal
+                  peer-placeholder-shown:text-slate-400
+
+                  peer-focus:top-2
+                  peer-focus:translate-y-0
+                  peer-focus:text-xs
+                  peer-focus:font-medium
+                  peer-focus:text-emerald-600
+                "
+              >
+                Password
+              </label>
+
+              {/* Show / Hide Password */}
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
@@ -443,6 +474,7 @@ export function LoginPage() {
                 </>
               )}
             </Button>
+
           </form>
         </div>
       </section>
