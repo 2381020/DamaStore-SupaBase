@@ -1,62 +1,78 @@
-import axios from 'axios'
-
-const TOKEN_KEY = 'smart_store_token'
-
-export const tokenStore = {
-  get: (): string | null => localStorage.getItem(TOKEN_KEY),
-  set: (token: string): void => localStorage.setItem(TOKEN_KEY, token),
-  clear: (): void => localStorage.removeItem(TOKEN_KEY),
+interface SupabaseErrorLike {
+  message?: string
+  error_description?: string
+  details?: string
+  hint?: string
+  code?: string
 }
 
-export const api = axios.create({
-  baseURL: '/api/v1',
-  headers: {
-    Accept: 'application/json',
-    'X-Requested-With': 'XMLHttpRequest',
-  },
-})
+function friendlyMessage(message: string): string {
+  const lower = message.toLowerCase()
 
-api.interceptors.request.use((config) => {
-  const token = tokenStore.get()
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+  if (message === 'Invalid login credentials') {
+    return 'Email/username atau password salah.'
   }
-  return config
-})
 
-api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-      tokenStore.clear()
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.assign('/login')
-      }
+  if (lower.includes('email not confirmed')) {
+    return 'Email belum dikonfirmasi. Hubungi pemilik toko.'
+  }
+
+  if (lower.includes('failed to fetch') || lower.includes('fetch failed') || lower.includes('networkerror')) {
+    return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.'
+  }
+
+  if (message.includes('duplicate key value violates unique constraint')) {
+    if (message.includes('products_sku_key')) {
+      return 'SKU sudah dipakai produk lain.'
     }
-    return Promise.reject(error)
-  },
-)
+    if (message.includes('products_barcode_key')) {
+      return 'Barcode sudah dipakai produk lain.'
+    }
+    if (message.includes('categories_slug_key')) {
+      return 'Nama kategori sudah dipakai. Gunakan nama lain.'
+    }
+    if (message.includes('profiles_username_lower_key')) {
+      return 'Username sudah dipakai.'
+    }
+    return 'Data sudah ada. Gunakan nilai yang berbeda.'
+  }
+
+  if (lower.includes('violates foreign key constraint')) {
+    if (message.includes('products_category_id_fkey')) {
+      return 'Kategori masih memiliki produk dan tidak dapat dihapus. Nonaktifkan kategori ini sebagai gantinya.'
+    }
+    return 'Data masih terhubung dengan data lain sehingga tidak dapat dihapus.'
+  }
+
+  if (lower.includes('permission denied') || lower.includes('row-level security')) {
+    return 'Anda tidak memiliki akses untuk melakukan aksi ini.'
+  }
+
+  if (lower.includes('row level security')) {
+    return 'Anda tidak memiliki akses untuk melakukan aksi ini.'
+  }
+
+  return message
+}
 
 export function apiErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as
-      | { message?: string; errors?: Record<string, string[]> }
-      | undefined
+  if (!error) {
+    return 'Terjadi kesalahan. Silakan coba lagi.'
+  }
 
-    if (data?.errors) {
-      const first = Object.values(data.errors)[0]
-      if (Array.isArray(first) && first.length > 0) {
-        return first[0]
-      }
-    }
+  if (typeof error === 'string') {
+    return friendlyMessage(error)
+  }
 
-    if (data?.message) {
-      return data.message
-    }
+  if (error instanceof Error) {
+    return friendlyMessage(error.message)
+  }
 
-    if (error.code === 'ERR_NETWORK') {
-      return 'Tidak dapat terhubung ke server. Pastikan backend berjalan.'
-    }
+  const candidate = error as SupabaseErrorLike
+  const message = candidate.message ?? candidate.error_description ?? candidate.details
+
+  if (message) {
+    return friendlyMessage(message)
   }
 
   return 'Terjadi kesalahan. Silakan coba lagi.'

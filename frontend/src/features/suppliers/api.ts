@@ -1,5 +1,7 @@
-import { api } from '../../lib/api'
-import type { Paginated, ResourceResponse, Supplier } from '../../types'
+import { buildPaginated, mapSupplier, pageRange } from '../../lib/db'
+import type { DbRow } from '../../lib/db'
+import { supabase } from '../../lib/supabase'
+import type { Paginated, Supplier } from '../../types'
 
 export interface SupplierFilters {
   search?: string
@@ -18,23 +20,8 @@ export interface SupplierInput {
   is_active: boolean
 }
 
-function buildParams(filters: SupplierFilters) {
-  const params: Record<string, string | number | boolean> = {}
-
-  if (filters.search) {
-    params.search = filters.search
-  }
-  if (filters.is_active !== undefined && filters.is_active !== '') {
-    params.is_active = filters.is_active
-  }
-  if (filters.page) {
-    params.page = filters.page
-  }
-  if (filters.per_page) {
-    params.per_page = filters.per_page
-  }
-
-  return params
+function sanitizeSearch(value: string): string {
+  return value.replace(/[%,()*]/g, ' ').trim()
 }
 
 function toPayload(input: SupplierInput) {
@@ -50,25 +37,69 @@ function toPayload(input: SupplierInput) {
 }
 
 export async function listSuppliers(filters: SupplierFilters): Promise<Paginated<Supplier>> {
-  const { data } = await api.get<Paginated<Supplier>>('/suppliers', {
-    params: buildParams(filters),
-  })
-  return data
+  const { from, to, page, perPage } = pageRange(filters.page, filters.per_page)
+
+  let query = supabase.from('suppliers').select('*', { count: 'exact' })
+
+  const term = filters.search ? sanitizeSearch(filters.search) : ''
+
+  if (term) {
+    query = query.or(
+      `name.ilike.%${term}%,contact_person.ilike.%${term}%,phone.ilike.%${term}%,email.ilike.%${term}%`,
+    )
+  }
+
+  if (filters.is_active !== undefined && filters.is_active !== '') {
+    query = query.eq('is_active', filters.is_active)
+  }
+
+  const { data, count, error } = await query.order('name', { ascending: true }).range(from, to)
+
+  if (error) {
+    throw error
+  }
+
+  return buildPaginated(
+    ((data ?? []) as DbRow[]).map((row) => mapSupplier(row)),
+    count,
+    page,
+    perPage,
+  )
 }
 
 export async function createSupplier(input: SupplierInput): Promise<Supplier> {
-  const { data } = await api.post<ResourceResponse<Supplier>>('/suppliers', toPayload(input))
-  return data.data
+  const { data, error } = await supabase
+    .from('suppliers')
+    .insert(toPayload(input))
+    .select('*')
+    .single()
+
+  if (error) {
+    throw error
+  }
+
+  return mapSupplier(data)
 }
 
 export async function updateSupplier(id: number, input: SupplierInput): Promise<Supplier> {
-  const { data } = await api.put<ResourceResponse<Supplier>>(
-    `/suppliers/${id}`,
-    toPayload(input),
-  )
-  return data.data
+  const { data, error } = await supabase
+    .from('suppliers')
+    .update(toPayload(input))
+    .eq('id', id)
+    .select('*')
+    .single()
+
+  if (error) {
+    throw error
+  }
+
+  return mapSupplier(data)
 }
 
 export async function deleteSupplier(id: number): Promise<void> {
-  await api.delete(`/suppliers/${id}`)
+  const { error } = await supabase.from('suppliers').delete().eq('id', id)
+
+  if (error) {
+    throw error
+  }
 }

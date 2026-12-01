@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { tokenStore } from '../../lib/api'
+import { supabase } from '../../lib/supabase'
 import type { User } from '../../types'
 import { loginRequest, logoutRequest, meRequest } from './api'
 
@@ -21,8 +21,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true
 
     async function bootstrap() {
-      if (!tokenStore.get()) {
-        setIsLoading(false)
+      const { data } = await supabase.auth.getSession()
+
+      if (!data.session) {
+        if (active) {
+          setIsLoading(false)
+        }
         return
       }
 
@@ -32,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(currentUser)
         }
       } catch {
-        tokenStore.clear()
+        await supabase.auth.signOut()
       } finally {
         if (active) {
           setIsLoading(false)
@@ -42,14 +46,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void bootstrap()
 
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setUser(null)
+      }
+    })
+
     return () => {
       active = false
+      subscription.unsubscribe()
     }
   }, [])
 
   const login = useCallback(async (identifier: string, password: string) => {
     const response = await loginRequest(identifier, password)
-    tokenStore.set(response.token)
     setUser(response.user)
     return response.user
   }, [])
@@ -58,7 +70,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logoutRequest()
     } finally {
-      tokenStore.clear()
       setUser(null)
     }
   }, [])

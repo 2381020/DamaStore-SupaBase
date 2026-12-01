@@ -8,7 +8,7 @@ export interface Role {
 }
 
 export interface User {
-  id: number
+  id: string
   name: string
   username?: string | null
   email: string

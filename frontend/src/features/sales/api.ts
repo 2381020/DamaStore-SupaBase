@@ -1,5 +1,7 @@
-import { api } from '../../lib/api'
-import type { Paginated, PaymentMethod, ResourceResponse, Sale } from '../../types'
+import { buildPaginated, mapSale, mapSaleItem, pageRange } from '../../lib/db'
+import type { DbRow } from '../../lib/db'
+import { supabase } from '../../lib/supabase'
+import type { Paginated, PaymentMethod, Sale } from '../../types'
 
 export interface SaleFilters {
   search?: string
@@ -21,24 +23,81 @@ export interface SaleInput {
   items: SaleItemInput[]
 }
 
+function sanitizeSearch(value: string): string {
+  return value.replace(/[%,()*]/g, ' ').trim()
+}
+
 export async function listSales(filters: SaleFilters): Promise<Paginated<Sale>> {
-  const params: Record<string, string | number> = {}
+  const { from, to, page, perPage } = pageRange(filters.page, filters.per_page)
 
-  if (filters.search) params.search = filters.search
-  if (filters.date) params.date = filters.date
-  if (filters.page) params.page = filters.page
-  if (filters.per_page) params.per_page = filters.per_page
+  let query = supabase
+    .from('sales')
+    .select('*, user:profiles(name), item_count:sale_items(count)', { count: 'exact' })
 
-  const { data } = await api.get<Paginated<Sale>>('/sales', { params })
-  return data
+  const term = filters.search ? sanitizeSearch(filters.search) : ''
+
+  if (term) {
+    query = query.or(`invoice_number.ilike.%${term}%,customer_name.ilike.%${term}%`)
+  }
+
+  if (filters.date) {
+    const start = new Date(`${filters.date}T00:00:00`)
+    const end = new Date(`${filters.date}T00:00:00`)
+    end.setDate(end.getDate() + 1)
+
+    query = query
+      .gte('created_at', start.toISOString())
+      .lt('created_at', end.toISOString())
+  }
+
+  const { data, count, error } = await query
+    .order('created_at', { ascending: false })
+    .range(from, to)
+
+  if (error) {
+    throw error
+  }
+
+  return buildPaginated(
+    ((data ?? []) as DbRow[]).map((row) => mapSale(row)),
+    count,
+    page,
+    perPage,
+  )
 }
 
 export async function getSale(id: number): Promise<Sale> {
-  const { data } = await api.get<ResourceResponse<Sale>>(`/sales/${id}`)
-  return data.data
+  const { data, error } = await supabase
+    .from('sales')
+    .select('*, user:profiles(name)')
+    .eq('id', id)
+    .single()
+
+  if (error) {
+    throw error
+  }
+
+  const { data: itemRows, error: itemsError } = await supabase
+    .from('sale_items')
+    .select('*')
+    .eq('sale_id', id)
+    .order('id', { ascending: true })
+
+  if (itemsError) {
+    throw itemsError
+  }
+
+  return mapSale(data, ((itemRows ?? []) as DbRow[]).map((row) => mapSaleItem(row)))
 }
 
 export async function createSale(input: SaleInput): Promise<Sale> {
-  const { data } = await api.post<ResourceResponse<Sale>>('/sales', input)
-  return data.data
+  const { data: saleId, error } = await supabase.rpc('create_sale', {
+    payload: input,
+  })
+
+  if (error) {
+    throw error
+  }
+
+  return getSale(Number(saleId))
 }
