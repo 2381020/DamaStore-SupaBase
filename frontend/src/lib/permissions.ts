@@ -32,7 +32,7 @@ const ownerItems: NavItem[] = [
 ]
 
 const adminItems: NavItem[] = [
-  { label: 'CRUD Data Stok Barang', icon: Package, to: '/products' },
+  { label: 'Manajemen Data Stok Barang', icon: Package, to: '/products' },
   { label: 'Mengelola Ketersediaan Stok', icon: Boxes, to: '/stock' },
   { label: 'Mengelola Pembelian Barang', icon: ShoppingBasket, to: '/purchases' },
   { label: 'Manajemen Pengguna', icon: Users, to: '/users' },
