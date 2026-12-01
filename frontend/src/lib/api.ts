@@ -34,6 +34,9 @@ function friendlyMessage(message: string): string {
     if (message.includes('profiles_username_lower_key')) {
       return 'Username sudah dipakai.'
     }
+    if (message.includes('users_email') || message.includes('identities_email')) {
+      return 'Email sudah dipakai.'
+    }
     return 'Data sudah ada. Gunakan nilai yang berbeda.'
   }
 

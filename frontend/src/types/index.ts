@@ -19,6 +19,20 @@ export interface User {
   created_at?: string
 }
 
+export type ManagedRole = 'admin' | 'cashier'
+
+export interface ManagedUser {
+  id: string
+  name: string
+  username: string | null
+  email: string
+  phone: string | null
+  role_slug: RoleSlug
+  is_active: boolean
+  last_login_at: string | null
+  created_at: string
+}
+
 export interface Category {
   id: number
   name: string

@@ -9,6 +9,7 @@ import {
   Printer,
   ScanLine,
   ShoppingBasket,
+  Users,
 } from 'lucide-react'
 import type { RoleSlug } from '../types'
 
@@ -25,6 +26,7 @@ export interface NavSection {
 
 const ownerItems: NavItem[] = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
+  { label: 'Manajemen Pengguna', icon: Users, to: '/users' },
   { label: 'Laporan Mingguan dan Bulanan', icon: BarChart3, to: '/reports' },
   { label: 'Manajemen Utang Piutang Pelanggan', icon: HandCoins, to: '/debts' },
 ]
@@ -33,6 +35,7 @@ const adminItems: NavItem[] = [
   { label: 'CRUD Data Stok Barang', icon: Package, to: '/products' },
   { label: 'Mengelola Ketersediaan Stok', icon: Boxes, to: '/stock' },
   { label: 'Mengelola Pembelian Barang', icon: ShoppingBasket, to: '/purchases' },
+  { label: 'Manajemen Pengguna', icon: Users, to: '/users' },
 ]
 
 const cashierItems: NavItem[] = [
@@ -58,6 +61,7 @@ export const ROUTE_ROLES: Record<string, RoleSlug[]> = {
   '/dashboard': ['owner'],
   '/reports': ['owner'],
   '/debts': ['owner'],
+  '/users': ['owner', 'admin'],
   '/products': ['admin'],
   '/stock': ['admin'],
   '/purchases': ['admin'],

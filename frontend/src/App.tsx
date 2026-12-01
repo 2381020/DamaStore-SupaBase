@@ -1,12 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { NotFound } from './components/NotFound'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { RoleRoute } from './components/RoleRoute'
 import { AuthProvider } from './features/auth/AuthContext'
 import { LoginPage } from './features/auth/LoginPage'
-import { LandingPage } from './features/landing/LandingPage'
 import { CategoriesPage } from './features/categories/CategoriesPage'
 import { CustomersPage } from './features/customers/CustomersPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
@@ -19,6 +18,7 @@ import { SalesPage } from './features/sales/SalesPage'
 import { SalesHistoryPage } from './features/sales-history/SalesHistoryPage'
 import { StockAvailabilityPage } from './features/stock/StockAvailabilityPage'
 import { SuppliersPage } from './features/suppliers/SuppliersPage'
+import { UsersPage } from './features/users/UsersPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,7 +36,7 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<LandingPage />} />
+            <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="/login" element={<LoginPage />} />
 
             <Route element={<ProtectedRoute />}>
@@ -45,6 +45,10 @@ function App() {
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="reports" element={<ReportsPage />} />
                   <Route path="debts" element={<DebtsPage />} />
+                </Route>
+
+                <Route element={<RoleRoute roles={['owner', 'admin']} />}>
+                  <Route path="users" element={<UsersPage />} />
                 </Route>
 
                 <Route element={<RoleRoute roles={['admin']} />}>

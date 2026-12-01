@@ -135,10 +135,7 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 rounded-lg border border-dashed border-slate-300 bg-white/60 p-3 text-xs text-slate-500">
-            <p className="font-medium text-slate-600">Akun demo (password: password)</p>
-            <p className="mt-1">owner · admin · kasir</p>
-          </div>
+          
         </div>
       </div>
     </div>

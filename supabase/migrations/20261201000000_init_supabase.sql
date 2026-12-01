@@ -321,10 +321,20 @@ security definer
 set search_path = public
 as $$
 declare
-    v_role_slug text := coalesce(new.raw_user_meta_data->>'role', 'cashier');
+    v_role_slug text := 'cashier';
     v_role_id bigint;
 begin
+    -- Role dari metadata hanya dipercaya saat dijalankan langsung oleh postgres
+    -- (SQL Editor / seed). Signup publik tetap selalu menjadi Kasir.
+    if session_user in ('postgres', 'supabase_admin') then
+        v_role_slug := coalesce(nullif(new.raw_user_meta_data->>'role', ''), 'cashier');
+    end if;
+
     select id into v_role_id from public.roles where slug = v_role_slug;
+
+    if v_role_id is null then
+        select id into v_role_id from public.roles where slug = 'cashier';
+    end if;
 
     insert into public.profiles (id, name, username, email, phone, role_id, is_active)
     values (
@@ -714,11 +724,8 @@ drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles
     for select to authenticated using (true);
 
-drop policy if exists profiles_manage on public.profiles;
-create policy profiles_manage on public.profiles
-    for update to authenticated
-    using (public.is_manager())
-    with check (public.is_manager());
+-- Perubahan profil dilakukan lewat RPC manajemen pengguna (lihat migration
+-- 20261201000100_user_management.sql) agar role tidak bisa dieskalasi langsung.
 
 -- categories: semua boleh baca, manager boleh kelola
 drop policy if exists categories_select on public.categories;
