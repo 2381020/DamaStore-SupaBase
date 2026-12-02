@@ -79,8 +79,8 @@ export function SalesHistoryPage() {
             description="Riwayat transaksi akan muncul setelah kasir melakukan penjualan."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Invoice</th>
@@ -96,24 +96,30 @@ export function SalesHistoryPage() {
               <tbody className="divide-y divide-slate-100">
                 {salesQuery.data?.data.map((sale) => (
                   <tr key={sale.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3 font-medium text-slate-800">
+                    <td data-label="Invoice" className="px-4 py-3 font-medium text-slate-800">
                       {sale.invoice_number}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{formatDateTime(sale.created_at)}</td>
-                    <td className="px-4 py-3 text-slate-600">{sale.customer_name || '-'}</td>
-                    <td className="px-4 py-3 text-slate-600">{sale.user_name}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">
+                    <td data-label="Waktu" className="px-4 py-3 text-slate-600">
+                      {formatDateTime(sale.created_at)}
+                    </td>
+                    <td data-label="Pelanggan" className="px-4 py-3 text-slate-600">
+                      {sale.customer_name || '-'}
+                    </td>
+                    <td data-label="Kasir" className="px-4 py-3 text-slate-600">
+                      {sale.user_name}
+                    </td>
+                    <td data-label="Item" className="px-4 py-3 text-right text-slate-600">
                       {formatNumber(sale.items_count ?? 0)}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-800">
+                    <td data-label="Total" className="px-4 py-3 text-right font-semibold text-slate-800">
                       {formatCurrency(sale.total)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Pembayaran" className="px-4 py-3">
                       <Badge tone="info">
                         {paymentLabels[sale.payment_method] ?? sale.payment_method}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <button
                           type="button"
@@ -182,8 +188,8 @@ export function SalesHistoryPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <div className="overflow-x-auto rounded-lg border border-slate-200 p-3 sm:p-0">
+              <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
                 <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="px-3 py-2 font-semibold">Barang</th>
@@ -195,14 +201,16 @@ export function SalesHistoryPage() {
                 <tbody className="divide-y divide-slate-100">
                   {(detailQuery.data.items ?? []).map((item) => (
                     <tr key={item.id}>
-                      <td className="px-3 py-2 text-slate-700">{item.product_name}</td>
-                      <td className="px-3 py-2 text-right text-slate-600">
+                      <td data-label="Barang" className="px-3 py-2 text-slate-700">
+                        {item.product_name}
+                      </td>
+                      <td data-label="Qty" className="px-3 py-2 text-right text-slate-600">
                         {formatNumber(item.quantity)} {item.unit}
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-600">
+                      <td data-label="Harga" className="px-3 py-2 text-right text-slate-600">
                         {formatCurrency(item.unit_price)}
                       </td>
-                      <td className="px-3 py-2 text-right font-medium text-slate-800">
+                      <td data-label="Subtotal" className="px-3 py-2 text-right font-medium text-slate-800">
                         {formatCurrency(item.subtotal)}
                       </td>
                     </tr>

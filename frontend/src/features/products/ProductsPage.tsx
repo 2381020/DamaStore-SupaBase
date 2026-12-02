@@ -1,6 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ImageOff, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { apiErrorMessage } from '../../lib/api'
 import { cn, formatCurrency, formatNumber } from '../../lib/utils'
 import { Badge } from '../../components/ui/Badge'
@@ -9,6 +10,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Input, Select } from '../../components/ui/Field'
 import { Pagination } from '../../components/ui/Pagination'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/Toast'
 import type { Product } from '../../types'
 import { useAuth } from '../auth/AuthContext'
 import { listCategories } from '../categories/api'
@@ -21,11 +23,14 @@ type StatusFilter = 'all' | 'active' | 'inactive'
 export function ProductsPage() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
+  const { success, error: toastError } = useToast()
+  const [searchParams] = useSearchParams()
+  const initialLowStock = searchParams.get('low_stock') === '1'
 
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [lowStockOnly, setLowStockOnly] = useState(false)
+  const [status, setStatus] = useState<StatusFilter>(initialLowStock ? 'active' : 'all')
+  const [lowStockOnly, setLowStockOnly] = useState(initialLowStock)
   const [page, setPage] = useState(1)
 
   const [modalOpen, setModalOpen] = useState(false)
@@ -64,9 +69,14 @@ export function ProductsPage() {
       editing ? updateProduct(editing.id, input) : createProduct(input),
     onSuccess: () => {
       invalidate()
+      success(editing ? 'Produk berhasil diperbarui.' : 'Produk berhasil ditambahkan.')
       closeModal()
     },
-    onError: (err) => setFormError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setFormError(message)
+      toastError(message)
+    },
   })
 
   const deleteMutation = useMutation({
@@ -74,8 +84,13 @@ export function ProductsPage() {
     onSuccess: () => {
       setActionError(null)
       invalidate()
+      success('Produk berhasil dihapus.')
     },
-    onError: (err) => setActionError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setActionError(message)
+      toastError(message)
+    },
   })
 
   function openCreate() {
@@ -114,7 +129,7 @@ export function ProductsPage() {
           </p>
         </div>
         {canManage && (
-          <Button onClick={openCreate}>
+          <Button className="w-full sm:w-auto" onClick={openCreate}>
             <Plus className="h-4 w-4" /> Tambah Produk
           </Button>
         )}
@@ -206,8 +221,8 @@ export function ProductsPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Produk</th>
@@ -222,7 +237,7 @@ export function ProductsPage() {
               <tbody className="divide-y divide-slate-100">
                 {data?.data.map((product) => (
                   <tr key={product.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
+                    <td data-label="Produk" className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400">
                           {product.image_url ? (
@@ -244,34 +259,36 @@ export function ProductsPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td data-label="Kategori" className="px-4 py-3 text-slate-600">
                       {product.category?.name ?? '-'}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-600">
+                    <td data-label="Harga Beli" className="px-4 py-3 text-right text-slate-600">
                       {formatCurrency(product.purchase_price)}
                     </td>
-                    <td className="px-4 py-3 text-right font-medium text-slate-800">
+                    <td data-label="Harga Jual" className="px-4 py-3 text-right font-medium text-slate-800">
                       {formatCurrency(product.selling_price)}
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-800">
-                        {formatNumber(product.stock_quantity)} {product.unit}
-                      </p>
-                      {product.stock_quantity <= 0 ? (
-                        <Badge tone="danger">Habis</Badge>
-                      ) : product.is_low_stock ? (
-                        <Badge tone="warning">Menipis</Badge>
-                      ) : (
-                        <Badge tone="success">Aman</Badge>
-                      )}
+                    <td data-label="Stok" className="px-4 py-3">
+                      <div className="flex flex-col items-end gap-1 sm:items-start">
+                        <p className="font-semibold text-slate-800">
+                          {formatNumber(product.stock_quantity)} {product.unit}
+                        </p>
+                        {product.stock_quantity <= 0 ? (
+                          <Badge tone="danger">Habis</Badge>
+                        ) : product.is_low_stock ? (
+                          <Badge tone="warning">Menipis</Badge>
+                        ) : (
+                          <Badge tone="success">Aman</Badge>
+                        )}
+                      </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Status" className="px-4 py-3">
                       <Badge tone={product.is_active ? 'success' : 'neutral'}>
                         {product.is_active ? 'Aktif' : 'Nonaktif'}
                       </Badge>
                     </td>
                     {canManage && (
-                      <td className="px-4 py-3">
+                      <td data-label="" className="px-4 py-3">
                         <div className="flex justify-end gap-1">
                           <button
                             type="button"

@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Input, Select } from '../../components/ui/Field'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/Toast'
 import type { PaymentMethod, Product } from '../../types'
 import { listProducts } from '../products/api'
 import { createSale } from './api'
@@ -26,6 +27,7 @@ const paymentLabels: Record<PaymentMethod, string> = {
 export function SalesPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { success, error: toastError } = useToast()
 
   const [search, setSearch] = useState('')
   const [cart, setCart] = useState<CartItem[]>([])
@@ -34,6 +36,7 @@ export function SalesPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash')
   const [paidAmount, setPaidAmount] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [paidError, setPaidError] = useState<string | null>(null)
 
   const deferredSearch = useDeferredValue(search)
 
@@ -53,9 +56,14 @@ export function SalesPage() {
       setCustomerName('')
       setPaidAmount('')
       setPaymentMethod('cash')
+      success('Transaksi penjualan berhasil diproses.')
       navigate(`/receipts?sale=${sale.id}`)
     },
-    onError: (err) => setError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setError(message)
+      toastError(message)
+    },
   })
 
   const products = productsQuery.data?.data ?? []
@@ -114,10 +122,13 @@ export function SalesPage() {
 
   function useExactAmount() {
     setPaidAmount(String(total))
+    setPaidError(null)
+    setError(null)
   }
 
   function handleSubmit() {
     setError(null)
+    setPaidError(null)
 
     if (cart.length === 0) {
       setError('Tambahkan minimal satu barang ke keranjang.')
@@ -125,7 +136,9 @@ export function SalesPage() {
     }
 
     if (paidValue < total) {
-      setError('Jumlah pembayaran kurang dari total belanja.')
+      const message = 'Jumlah pembayaran kurang dari total belanja.'
+      setError(message)
+      setPaidError(message)
       return
     }
 
@@ -343,7 +356,12 @@ export function SalesPage() {
                       type="number"
                       min={0}
                       value={paidAmount}
-                      onChange={(event) => setPaidAmount(event.target.value)}
+                      onChange={(event) => {
+                        setPaidAmount(event.target.value)
+                        setPaidError(null)
+                        setError(null)
+                      }}
+                      error={paidError ?? undefined}
                       placeholder="0"
                     />
                   </div>

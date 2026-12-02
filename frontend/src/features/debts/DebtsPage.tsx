@@ -11,6 +11,7 @@ import { Input, Select, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { Pagination } from '../../components/ui/Pagination'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/Toast'
 import type { CustomerDebt, DebtStatus, DebtType } from '../../types'
 import { createDebt, deleteDebt, listDebts, updateDebt } from './api'
 import type { DebtInput } from './api'
@@ -54,6 +55,7 @@ const emptyForm: DebtFormState = {
 
 export function DebtsPage() {
   const queryClient = useQueryClient()
+  const { success, error: toastError } = useToast()
 
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<DebtType | ''>('')
@@ -63,6 +65,7 @@ export function DebtsPage() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<CustomerDebt | null>(null)
   const [form, setForm] = useState<DebtFormState>(emptyForm)
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -87,9 +90,14 @@ export function DebtsPage() {
       editing ? updateDebt(editing.id, input) : createDebt(input),
     onSuccess: () => {
       invalidate()
+      success(editing ? 'Catatan berhasil diperbarui.' : 'Catatan berhasil ditambahkan.')
       closeModal()
     },
-    onError: (err) => setFormError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setFormError(message)
+      toastError(message)
+    },
   })
 
   const deleteMutation = useMutation({
@@ -97,13 +105,19 @@ export function DebtsPage() {
     onSuccess: () => {
       setActionError(null)
       invalidate()
+      success('Catatan berhasil dihapus.')
     },
-    onError: (err) => setActionError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setActionError(message)
+      toastError(message)
+    },
   })
 
   function openCreate() {
     setEditing(null)
     setForm(emptyForm)
+    setFormErrors({})
     setFormError(null)
     setModalOpen(true)
   }
@@ -119,6 +133,7 @@ export function DebtsPage() {
       due_date: debt.due_date ?? '',
       notes: debt.notes ?? '',
     })
+    setFormErrors({})
     setFormError(null)
     setModalOpen(true)
   }
@@ -127,6 +142,7 @@ export function DebtsPage() {
     setModalOpen(false)
     setEditing(null)
     setForm(emptyForm)
+    setFormErrors({})
     setFormError(null)
   }
 
@@ -134,12 +150,36 @@ export function DebtsPage() {
     event.preventDefault()
     setFormError(null)
 
+    const nextErrors: Record<string, string> = {}
+    const amount = Number(form.amount)
+    const paidAmount = Number(form.paid_amount)
+
+    if (!form.customer_name.trim()) {
+      nextErrors.customer_name = 'Nama pelanggan wajib diisi.'
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      nextErrors.amount = 'Total harus lebih besar dari 0.'
+    }
+
+    if (!Number.isFinite(paidAmount) || paidAmount < 0) {
+      nextErrors.paid_amount = 'Jumlah dibayar tidak boleh negatif.'
+    } else if (Number.isFinite(amount) && paidAmount > amount) {
+      nextErrors.paid_amount = 'Jumlah dibayar tidak boleh melebihi total.'
+    }
+
+    setFormErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+
     saveMutation.mutate({
       customer_name: form.customer_name,
       phone: form.phone || undefined,
       type: form.type,
-      amount: Number(form.amount) || 0,
-      paid_amount: Number(form.paid_amount) || 0,
+      amount,
+      paid_amount: paidAmount,
       due_date: form.due_date || undefined,
       notes: form.notes || undefined,
     })
@@ -172,7 +212,7 @@ export function DebtsPage() {
             Kelola dan pantau utang serta piutang pelanggan toko.
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button className="w-full sm:w-auto" onClick={openCreate}>
           <Plus className="h-4 w-4" /> Tambah Catatan
         </Button>
       </div>
@@ -267,8 +307,8 @@ export function DebtsPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Pelanggan</th>
@@ -284,29 +324,31 @@ export function DebtsPage() {
               <tbody className="divide-y divide-slate-100">
                 {data?.data.map((debt) => (
                   <tr key={debt.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
+                    <td data-label="Pelanggan" className="px-4 py-3">
                       <p className="font-medium text-slate-800">{debt.customer_name}</p>
                       <p className="text-xs text-slate-500">{debt.phone || 'Tanpa telepon'}</p>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Jenis" className="px-4 py-3">
                       <Badge tone={debt.type === 'piutang' ? 'info' : 'neutral'}>
                         {typeLabels[debt.type]}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-600">
+                    <td data-label="Total" className="px-4 py-3 text-right text-slate-600">
                       {formatCurrency(debt.amount)}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-600">
+                    <td data-label="Dibayar" className="px-4 py-3 text-right text-slate-600">
                       {formatCurrency(debt.paid_amount)}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-800">
+                    <td data-label="Sisa" className="px-4 py-3 text-right font-semibold text-slate-800">
                       {formatCurrency(debt.outstanding)}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{debt.due_date ?? '-'}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Jatuh Tempo" className="px-4 py-3 text-slate-600">
+                      {debt.due_date ?? '-'}
+                    </td>
+                    <td data-label="Status" className="px-4 py-3">
                       <Badge tone={statusTones[debt.status]}>{statusLabels[debt.status]}</Badge>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <div className="flex justify-end gap-1">
                         <button
                           type="button"
@@ -343,7 +385,7 @@ export function DebtsPage() {
         description="Catat piutang pelanggan atau utang toko beserta pembayarannya."
         onClose={closeModal}
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {formError && (
             <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200">
               {formError}
@@ -356,7 +398,11 @@ export function DebtsPage() {
               name="customer_name"
               required
               value={form.customer_name}
-              onChange={(event) => setForm({ ...form, customer_name: event.target.value })}
+              onChange={(event) => {
+                setForm({ ...form, customer_name: event.target.value })
+                setFormErrors((prev) => ({ ...prev, customer_name: '' }))
+              }}
+              error={formErrors.customer_name}
             />
             <Input
               label="Telepon"
@@ -388,7 +434,11 @@ export function DebtsPage() {
               step="0.01"
               required
               value={form.amount}
-              onChange={(event) => setForm({ ...form, amount: event.target.value })}
+              onChange={(event) => {
+                setForm({ ...form, amount: event.target.value })
+                setFormErrors((prev) => ({ ...prev, amount: '' }))
+              }}
+              error={formErrors.amount}
             />
             <Input
               label="Sudah dibayar (Rp)"
@@ -397,7 +447,11 @@ export function DebtsPage() {
               min={0}
               step="0.01"
               value={form.paid_amount}
-              onChange={(event) => setForm({ ...form, paid_amount: event.target.value })}
+              onChange={(event) => {
+                setForm({ ...form, paid_amount: event.target.value })
+                setFormErrors((prev) => ({ ...prev, paid_amount: '' }))
+              }}
+              error={formErrors.paid_amount}
             />
           </div>
 

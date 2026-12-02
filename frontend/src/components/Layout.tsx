@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LogOut, Menu, Store, X } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { cn, initials } from '../lib/utils'
@@ -21,6 +21,14 @@ export function Layout() {
   const sections = navForRole(roleSlug)
   const roleLabel = roleSlug ? roleLabels[roleSlug] : 'Pengguna'
 
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [mobileOpen])
+
   async function handleLogout() {
     setLoggingOut(true)
     try {
@@ -42,7 +50,7 @@ export function Layout() {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex w-64 max-w-[80vw] flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:max-w-none lg:translate-x-0',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
@@ -125,16 +133,23 @@ export function Layout() {
 
       <div className="flex min-h-screen flex-1 flex-col lg:min-w-0">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/80 px-4 backdrop-blur sm:px-6">
-          <button
-            type="button"
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Buka menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Buka menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
 
-          
+            <div className="flex items-center gap-2 lg:hidden">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <Store className="h-4 w-4" />
+              </div>
+              <span className="text-sm font-bold text-slate-900">DamaStore</span>
+            </div>
+          </div>
 
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right sm:block">

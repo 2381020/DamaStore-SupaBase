@@ -121,8 +121,8 @@ export function StockAvailabilityPage() {
             description="Belum ada barang yang cocok dengan filter ketersediaan stok."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Barang</th>
@@ -136,20 +136,20 @@ export function StockAvailabilityPage() {
               <tbody className="divide-y divide-slate-100">
                 {products.map((product) => (
                   <tr key={product.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
+                    <td data-label="Barang" className="px-4 py-3">
                       <p className="font-medium text-slate-800">{product.name}</p>
                       <p className="text-xs text-slate-500">{product.sku}</p>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td data-label="Kategori" className="px-4 py-3 text-slate-600">
                       {product.category?.name ?? '-'}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-800">
+                    <td data-label="Stok Saat Ini" className="px-4 py-3 text-right font-semibold text-slate-800">
                       {formatNumber(product.stock_quantity)} {product.unit}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-600">
+                    <td data-label="Batas Minimum" className="px-4 py-3 text-right text-slate-600">
                       {formatNumber(product.minimum_stock)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Kondisi" className="px-4 py-3">
                       {product.stock_quantity <= 0 ? (
                         <Badge tone="danger">Habis</Badge>
                       ) : product.is_low_stock ? (
@@ -158,7 +158,7 @@ export function StockAvailabilityPage() {
                         <Badge tone="success">Aman</Badge>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="" className="px-4 py-3">
                       <div className="flex justify-end">
                         <button
                           type="button"

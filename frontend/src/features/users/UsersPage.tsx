@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Input, Select } from '../../components/ui/Field'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/Toast'
 import type { ManagedUser, RoleSlug } from '../../types'
 import { useAuth } from '../auth/AuthContext'
 import { createUser, listUsers, setUserActive, updateUser } from './api'
@@ -32,6 +33,7 @@ const roleTones: Record<RoleSlug, 'info' | 'warning' | 'neutral'> = {
 export function UsersPage() {
   const { user: currentUser } = useAuth()
   const queryClient = useQueryClient()
+  const { success, error: toastError } = useToast()
 
   const actorRole = isRoleSlug(currentUser?.role?.slug) ? currentUser.role.slug : null
   const isOwner = actorRole === 'owner'
@@ -78,19 +80,29 @@ export function UsersPage() {
       editing ? updateUser(editing.id, input) : createUser(input),
     onSuccess: () => {
       invalidate()
+      success(editing ? 'Pengguna berhasil diperbarui.' : 'Pengguna berhasil ditambahkan.')
       closeModal()
     },
-    onError: (err) => setFormError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setFormError(message)
+      toastError(message)
+    },
   })
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
       setUserActive(id, isActive),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       setActionError(null)
       invalidate()
+      success(variables.isActive ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.')
     },
-    onError: (err) => setActionError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setActionError(message)
+      toastError(message)
+    },
   })
 
   function canManage(target: ManagedUser): boolean {
@@ -157,7 +169,7 @@ export function UsersPage() {
               : 'Kelola akun Kasir toko: buat, edit, dan nonaktifkan.'}
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button className="w-full sm:w-auto" onClick={openCreate}>
           <Plus className="h-4 w-4" /> Tambah Pengguna
         </Button>
       </div>
@@ -223,8 +235,8 @@ export function UsersPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Pengguna</th>
@@ -241,7 +253,7 @@ export function UsersPage() {
 
                   return (
                     <tr key={target.id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3">
+                      <td data-label="Pengguna" className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-700">
                             {initials(target.name || '?')}
@@ -255,20 +267,20 @@ export function UsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Role" className="px-4 py-3">
                         <Badge tone={roleTones[target.role_slug]}>
                           {roleLabels[target.role_slug]}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Status" className="px-4 py-3">
                         <Badge tone={target.is_active ? 'success' : 'neutral'}>
                           {target.is_active ? 'Aktif' : 'Nonaktif'}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-500">
+                      <td data-label="Login Terakhir" className="px-4 py-3 text-xs text-slate-500">
                         {formatDateTime(target.last_login_at)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="" className="px-4 py-3">
                         <div className="flex justify-end gap-1">
                           {manageable ? (
                             <button

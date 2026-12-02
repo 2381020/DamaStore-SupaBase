@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Input, Select } from '../../components/ui/Field'
 import { Pagination } from '../../components/ui/Pagination'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/Toast'
 import type { Category } from '../../types'
 import { useAuth } from '../auth/AuthContext'
 import {
@@ -25,6 +26,7 @@ type StatusFilter = 'all' | 'active' | 'inactive'
 export function CategoriesPage() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
+  const { success, error: toastError } = useToast()
 
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -57,9 +59,14 @@ export function CategoriesPage() {
       editing ? updateCategory(editing.id, input) : createCategory(input),
     onSuccess: () => {
       invalidate()
+      success(editing ? 'Kategori berhasil diperbarui.' : 'Kategori berhasil ditambahkan.')
       closeModal()
     },
-    onError: (err) => setFormError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setFormError(message)
+      toastError(message)
+    },
   })
 
   const deleteMutation = useMutation({
@@ -67,8 +74,13 @@ export function CategoriesPage() {
     onSuccess: () => {
       setActionError(null)
       invalidate()
+      success('Kategori berhasil dihapus.')
     },
-    onError: (err) => setActionError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setActionError(message)
+      toastError(message)
+    },
   })
 
   function openCreate() {
@@ -103,7 +115,7 @@ export function CategoriesPage() {
           <p className="mt-1 text-sm text-slate-500">Kelompokkan produk berdasarkan kategori.</p>
         </div>
         {canManage && (
-          <Button onClick={openCreate}>
+          <Button className="w-full sm:w-auto" onClick={openCreate}>
             <Plus className="h-4 w-4" /> Tambah Kategori
           </Button>
         )}
@@ -170,8 +182,8 @@ export function CategoriesPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Kategori</th>
@@ -184,21 +196,23 @@ export function CategoriesPage() {
               <tbody className="divide-y divide-slate-100">
                 {data?.data.map((category) => (
                   <tr key={category.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
+                    <td data-label="Kategori" className="px-4 py-3">
                       <p className="font-medium text-slate-800">{category.name}</p>
                       <p className="text-xs text-slate-500">{category.slug}</p>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{category.products_count ?? 0}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Produk" className="px-4 py-3 text-slate-600">
+                      {category.products_count ?? 0}
+                    </td>
+                    <td data-label="Status" className="px-4 py-3">
                       <Badge tone={category.is_active ? 'success' : 'neutral'}>
                         {category.is_active ? 'Aktif' : 'Nonaktif'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-slate-500">
+                    <td data-label="Dibuat" className="px-4 py-3 text-slate-500">
                       {formatDateTime(category.created_at)}
                     </td>
                     {canManage && (
-                      <td className="px-4 py-3">
+                      <td data-label="" className="px-4 py-3">
                         <div className="flex justify-end gap-1">
                           <button
                             type="button"

@@ -39,6 +39,7 @@ export function ProductFormModal({
   const [description, setDescription] = useState('')
   const [isActive, setIsActive] = useState(true)
   const [image, setImage] = useState<File | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!open) {
@@ -58,10 +59,47 @@ export function ProductFormModal({
     setDescription(product?.description ?? '')
     setIsActive(product?.is_active ?? true)
     setImage(null)
+    setErrors({})
   }, [open, product])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    const nextErrors: Record<string, string> = {}
+
+    if (name.trim().length < 2) {
+      nextErrors.name = 'Nama produk minimal 2 karakter.'
+    }
+
+    if (!categoryId) {
+      nextErrors.category_id = 'Pilih kategori produk.'
+    }
+
+    if (!unit.trim()) {
+      nextErrors.unit = 'Satuan wajib diisi.'
+    }
+
+    if (Number(purchasePrice) < 0) {
+      nextErrors.purchase_price = 'Harga beli tidak boleh negatif.'
+    }
+
+    if (Number(sellingPrice) < 0) {
+      nextErrors.selling_price = 'Harga jual tidak boleh negatif.'
+    }
+
+    if (Number(stockQuantity) < 0) {
+      nextErrors.stock_quantity = 'Stok awal tidak boleh negatif.'
+    }
+
+    if (Number(minimumStock) < 0) {
+      nextErrors.minimum_stock = 'Batas minimum tidak boleh negatif.'
+    }
+
+    setErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
 
     onSubmit({
       name: name.trim(),
@@ -88,14 +126,18 @@ export function ProductFormModal({
       description="Lengkapi informasi produk. SKU kosong akan dibuat otomatis."
       className="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Nama Produk"
             name="name"
             required
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value)
+              setErrors((prev) => ({ ...prev, name: '' }))
+            }}
+            error={errors.name}
             placeholder="Indomie Goreng"
             className="sm:col-span-2"
           />
@@ -104,7 +146,11 @@ export function ProductFormModal({
             name="category_id"
             required
             value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
+            onChange={(event) => {
+              setCategoryId(event.target.value)
+              setErrors((prev) => ({ ...prev, category_id: '' }))
+            }}
+            error={errors.category_id}
           >
             <option value="" disabled>
               Pilih kategori
@@ -141,7 +187,11 @@ export function ProductFormModal({
             label="Satuan"
             name="unit"
             value={unit}
-            onChange={(event) => setUnit(event.target.value)}
+            onChange={(event) => {
+              setUnit(event.target.value)
+              setErrors((prev) => ({ ...prev, unit: '' }))
+            }}
+            error={errors.unit}
             placeholder="pcs"
           />
           <Input
@@ -152,7 +202,11 @@ export function ProductFormModal({
             step="0.01"
             required
             value={purchasePrice}
-            onChange={(event) => setPurchasePrice(event.target.value)}
+            onChange={(event) => {
+              setPurchasePrice(event.target.value)
+              setErrors((prev) => ({ ...prev, purchase_price: '' }))
+            }}
+            error={errors.purchase_price}
           />
           <Input
             label="Harga Jual"
@@ -162,7 +216,11 @@ export function ProductFormModal({
             step="0.01"
             required
             value={sellingPrice}
-            onChange={(event) => setSellingPrice(event.target.value)}
+            onChange={(event) => {
+              setSellingPrice(event.target.value)
+              setErrors((prev) => ({ ...prev, selling_price: '' }))
+            }}
+            error={errors.selling_price}
           />
           {product ? (
             <div className="flex flex-col gap-1.5">
@@ -181,7 +239,11 @@ export function ProductFormModal({
               type="number"
               min={0}
               value={stockQuantity}
-              onChange={(event) => setStockQuantity(event.target.value)}
+              onChange={(event) => {
+                setStockQuantity(event.target.value)
+                setErrors((prev) => ({ ...prev, stock_quantity: '' }))
+              }}
+              error={errors.stock_quantity}
             />
           )}
           <Input
@@ -190,7 +252,11 @@ export function ProductFormModal({
             type="number"
             min={0}
             value={minimumStock}
-            onChange={(event) => setMinimumStock(event.target.value)}
+            onChange={(event) => {
+              setMinimumStock(event.target.value)
+              setErrors((prev) => ({ ...prev, minimum_stock: '' }))
+            }}
+            error={errors.minimum_stock}
           />
         </div>
 

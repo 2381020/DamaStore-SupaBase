@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Input, Select } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
+import { isValidEmail } from '../../lib/utils'
 import type { ManagedRole, ManagedUser, RoleSlug } from '../../types'
 import type { UserInput } from './api'
 
@@ -31,6 +32,7 @@ export function UserFormModal({
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<ManagedRole>('cashier')
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   const isOwner = actorRole === 'owner'
   const isEditing = user !== null
@@ -46,10 +48,40 @@ export function UserFormModal({
     setPhone(user?.phone ?? '')
     setPassword('')
     setRole(user && user.role_slug !== 'owner' ? user.role_slug : 'cashier')
+    setErrors({})
   }, [open, user])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    const nextErrors: Record<string, string> = {}
+    const cleanName = name.trim()
+    const cleanUsername = username.trim().toLowerCase()
+    const cleanEmail = email.trim().toLowerCase()
+
+    if (cleanName.length < 2) {
+      nextErrors.name = 'Nama lengkap minimal 2 karakter.'
+    }
+
+    if (cleanUsername.length < 3 || cleanUsername.length > 30) {
+      nextErrors.username = 'Username harus 3–30 karakter.'
+    } else if (!/^[a-z0-9._-]+$/.test(cleanUsername)) {
+      nextErrors.username = 'Gunakan huruf kecil, angka, titik, garis bawah, atau strip.'
+    }
+
+    if (!isValidEmail(cleanEmail)) {
+      nextErrors.email = 'Format email tidak valid.'
+    }
+
+    if (!isEditing && password.length < 6) {
+      nextErrors.password = 'Password minimal 6 karakter.'
+    }
+
+    setErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
 
     onSubmit({
       name: name.trim(),
@@ -73,7 +105,7 @@ export function UserFormModal({
       }
       className="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Nama Lengkap"
@@ -81,7 +113,11 @@ export function UserFormModal({
             required
             minLength={2}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value)
+              setErrors((prev) => ({ ...prev, name: '' }))
+            }}
+            error={errors.name}
             placeholder="Nama pengguna"
           />
           <Input
@@ -91,7 +127,11 @@ export function UserFormModal({
             minLength={3}
             maxLength={30}
             value={username}
-            onChange={(event) => setUsername(event.target.value)}
+            onChange={(event) => {
+              setUsername(event.target.value)
+              setErrors((prev) => ({ ...prev, username: '' }))
+            }}
+            error={errors.username}
             placeholder="kasir2"
             hint="Huruf kecil, angka, titik, garis bawah, atau strip."
           />
@@ -101,7 +141,11 @@ export function UserFormModal({
             type="email"
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setErrors((prev) => ({ ...prev, email: '' }))
+            }}
+            error={errors.email}
             placeholder="kasir2@damastore.test"
           />
           <Input
@@ -122,7 +166,11 @@ export function UserFormModal({
             required
             minLength={6}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              setErrors((prev) => ({ ...prev, password: '' }))
+            }}
+            error={errors.password}
             placeholder="Minimal 6 karakter"
             hint="Pengguna dapat langsung login dengan username atau email ini."
           />

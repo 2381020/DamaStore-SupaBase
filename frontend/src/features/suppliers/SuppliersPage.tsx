@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Input, Select } from '../../components/ui/Field'
 import { Pagination } from '../../components/ui/Pagination'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/Toast'
 import type { Supplier } from '../../types'
 import { useAuth } from '../auth/AuthContext'
 import {
@@ -25,6 +26,7 @@ type StatusFilter = 'all' | 'active' | 'inactive'
 export function SuppliersPage() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
+  const { success, error: toastError } = useToast()
 
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -57,9 +59,14 @@ export function SuppliersPage() {
       editing ? updateSupplier(editing.id, input) : createSupplier(input),
     onSuccess: () => {
       invalidate()
+      success(editing ? 'Supplier berhasil diperbarui.' : 'Supplier berhasil ditambahkan.')
       closeModal()
     },
-    onError: (err) => setFormError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setFormError(message)
+      toastError(message)
+    },
   })
 
   const deleteMutation = useMutation({
@@ -67,8 +74,13 @@ export function SuppliersPage() {
     onSuccess: () => {
       setActionError(null)
       invalidate()
+      success('Supplier berhasil dihapus.')
     },
-    onError: (err) => setActionError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setActionError(message)
+      toastError(message)
+    },
   })
 
   function openCreate() {
@@ -103,7 +115,7 @@ export function SuppliersPage() {
           <p className="mt-1 text-sm text-slate-500">Kelola data pemasok barang toko Anda.</p>
         </div>
         {canManage && (
-          <Button onClick={openCreate}>
+          <Button className="w-full sm:w-auto" onClick={openCreate}>
             <Plus className="h-4 w-4" /> Tambah Supplier
           </Button>
         )}
@@ -170,8 +182,8 @@ export function SuppliersPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Supplier</th>
@@ -184,14 +196,14 @@ export function SuppliersPage() {
               <tbody className="divide-y divide-slate-100">
                 {data?.data.map((supplier) => (
                   <tr key={supplier.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
+                    <td data-label="Supplier" className="px-4 py-3">
                       <p className="font-medium text-slate-800">{supplier.name}</p>
                       <p className="text-xs text-slate-500">
                         {supplier.contact_person || 'Tanpa contact person'}
                       </p>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      <div className="space-y-1">
+                    <td data-label="Kontak" className="px-4 py-3 text-slate-600">
+                      <div className="flex flex-col gap-1">
                         {supplier.phone && (
                           <p className="flex items-center gap-1.5 text-xs">
                             <Phone className="h-3.5 w-3.5 text-slate-400" />
@@ -209,16 +221,16 @@ export function SuppliersPage() {
                         )}
                       </div>
                     </td>
-                    <td className="max-w-xs px-4 py-3 text-slate-600">
+                    <td data-label="Alamat" className="max-w-xs px-4 py-3 text-slate-600">
                       <p className="line-clamp-2 text-xs">{supplier.address || '-'}</p>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Status" className="px-4 py-3">
                       <Badge tone={supplier.is_active ? 'success' : 'neutral'}>
                         {supplier.is_active ? 'Aktif' : 'Nonaktif'}
                       </Badge>
                     </td>
                     {canManage && (
-                      <td className="px-4 py-3">
+                      <td data-label="" className="px-4 py-3">
                         <div className="flex justify-end gap-1">
                           <button
                             type="button"

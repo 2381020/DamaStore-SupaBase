@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { NotFound } from './components/NotFound'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { RoleRoute } from './components/RoleRoute'
+import { ToastProvider } from './components/ui/Toast'
 import { AuthProvider } from './features/auth/AuthContext'
 import { LoginPage } from './features/auth/LoginPage'
 import { CategoriesPage } from './features/categories/CategoriesPage'
@@ -33,45 +34,44 @@ const queryClient = new QueryClient({
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="/login" element={<LoginPage />} />
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Navigate to="/login" replace />} />
+              <Route path="/login" element={<LoginPage />} />
 
-            <Route element={<ProtectedRoute />}>
-              <Route element={<Layout />}>
-                <Route element={<RoleRoute roles={['owner']} />}>
-                  <Route path="dashboard" element={<DashboardPage />} />
-                  <Route path="reports" element={<ReportsPage />} />
-                  <Route path="debts" element={<DebtsPage />} />
+              <Route element={<ProtectedRoute />}>
+                <Route element={<Layout />}>
+                  <Route element={<RoleRoute roles={['owner']} />}>
+                    <Route path="dashboard" element={<DashboardPage />} />
+                    <Route path="reports" element={<ReportsPage />} />
+                    <Route path="debts" element={<DebtsPage />} />
+                  </Route>
+
+                  <Route element={<RoleRoute roles={['owner', 'admin']} />}>
+                    <Route path="users" element={<UsersPage />} />
+                    <Route path="products" element={<ProductsPage />} />
+                    <Route path="stock" element={<StockAvailabilityPage />} />
+                    <Route path="purchases" element={<PurchasesPage />} />
+                    <Route path="categories" element={<CategoriesPage />} />
+                    <Route path="suppliers" element={<SuppliersPage />} />
+                  </Route>
+
+                  <Route element={<RoleRoute roles={['cashier']} />}>
+                    <Route path="sales" element={<SalesPage />} />
+                    <Route path="receipts" element={<ReceiptPage />} />
+                    <Route path="sales-history" element={<SalesHistoryPage />} />
+                    <Route path="customers" element={<CustomersPage />} />
+                  </Route>
+
+                  <Route path="*" element={<NotFound />} />
                 </Route>
-
-                <Route element={<RoleRoute roles={['owner', 'admin']} />}>
-                  <Route path="users" element={<UsersPage />} />
-                </Route>
-
-                <Route element={<RoleRoute roles={['admin']} />}>
-                  <Route path="products" element={<ProductsPage />} />
-                  <Route path="stock" element={<StockAvailabilityPage />} />
-                  <Route path="purchases" element={<PurchasesPage />} />
-                  <Route path="categories" element={<CategoriesPage />} />
-                  <Route path="suppliers" element={<SuppliersPage />} />
-                </Route>
-
-                <Route element={<RoleRoute roles={['cashier']} />}>
-                  <Route path="sales" element={<SalesPage />} />
-                  <Route path="receipts" element={<ReceiptPage />} />
-                  <Route path="sales-history" element={<SalesHistoryPage />} />
-                  <Route path="customers" element={<CustomersPage />} />
-                </Route>
-
-                <Route path="*" element={<NotFound />} />
               </Route>
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }

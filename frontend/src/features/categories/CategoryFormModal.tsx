@@ -26,6 +26,7 @@ export function CategoryFormModal({
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [isActive, setIsActive] = useState(true)
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!open) {
@@ -35,10 +36,24 @@ export function CategoryFormModal({
     setName(category?.name ?? '')
     setDescription(category?.description ?? '')
     setIsActive(category?.is_active ?? true)
+    setErrors({})
   }, [open, category])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    const nextErrors: Record<string, string> = {}
+
+    if (name.trim().length < 2) {
+      nextErrors.name = 'Nama kategori minimal 2 karakter.'
+    }
+
+    setErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+
     onSubmit({
       name: name.trim(),
       description: description.trim(),
@@ -53,13 +68,17 @@ export function CategoryFormModal({
       title={category ? 'Edit Kategori' : 'Tambah Kategori'}
       description="Slug akan dibuat otomatis dari nama kategori."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <Input
           label="Nama Kategori"
           name="name"
           required
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value)
+            setErrors((prev) => ({ ...prev, name: '' }))
+          }}
+          error={errors.name}
           placeholder="Contoh: Minuman"
         />
 

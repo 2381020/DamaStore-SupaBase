@@ -216,7 +216,7 @@ export function DashboardPage() {
                     <p className="text-xs text-slate-500">5 produk dengan stok terendah</p>
                   </div>
                   <Link
-                    to="/products"
+                    to="/products?low_stock=1"
                     className="text-xs font-medium text-emerald-600 hover:text-emerald-700"
                   >
                     Lihat semua
@@ -230,8 +230,8 @@ export function DashboardPage() {
                     description="Tidak ada produk yang berada di bawah batas minimum."
                   />
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-slate-200 text-sm">
+                  <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+                    <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
                       <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-5 py-2.5 font-semibold">Produk</th>
@@ -243,17 +243,17 @@ export function DashboardPage() {
                       <tbody className="divide-y divide-slate-100">
                         {lowStockProducts.map((product) => (
                           <tr key={product.id} className="hover:bg-slate-50/60">
-                            <td className="px-5 py-3">
+                            <td data-label="Produk" className="px-5 py-3">
                               <p className="font-medium text-slate-800">{product.name}</p>
                               <p className="text-xs text-slate-500">{product.sku}</p>
                             </td>
-                            <td className="px-5 py-3 font-semibold text-slate-700">
+                            <td data-label="Stok" className="px-5 py-3 font-semibold text-slate-700">
                               {formatNumber(product.stock_quantity)} {product.unit}
                             </td>
-                            <td className="px-5 py-3 text-slate-600">
+                            <td data-label="Minimum" className="px-5 py-3 text-slate-600">
                               {formatNumber(product.minimum_stock)}
                             </td>
-                            <td className="px-5 py-3">
+                            <td data-label="Status" className="px-5 py-3">
                               {product.stock_quantity <= 0 ? (
                                 <Badge tone="danger">Habis</Badge>
                               ) : (

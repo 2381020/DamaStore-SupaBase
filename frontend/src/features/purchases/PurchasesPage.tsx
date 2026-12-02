@@ -10,6 +10,7 @@ import { Input, Select, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { Pagination } from '../../components/ui/Pagination'
 import { Spinner } from '../../components/ui/Spinner'
+import { useToast } from '../../components/ui/Toast'
 import type { Purchase } from '../../types'
 import { listProducts } from '../products/api'
 import { listSuppliers } from '../suppliers/api'
@@ -27,6 +28,7 @@ const INITIAL_DATE = new Date().toISOString().slice(0, 10)
 
 export function PurchasesPage() {
   const queryClient = useQueryClient()
+  const { success, error: toastError } = useToast()
 
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -68,9 +70,14 @@ export function PurchasesPage() {
       void queryClient.invalidateQueries({ queryKey: ['products'] })
       void queryClient.invalidateQueries({ queryKey: ['stock'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      success('Pembelian berhasil dicatat dan stok telah diperbarui.')
       closeCreate()
     },
-    onError: (err) => setFormError(apiErrorMessage(err)),
+    onError: (err) => {
+      const message = apiErrorMessage(err)
+      setFormError(message)
+      toastError(message)
+    },
   })
 
   const products = productsQuery.data?.data ?? []
@@ -124,13 +131,22 @@ export function PurchasesPage() {
         unit_cost: Number(item.unit_cost) || 0,
       }))
 
+    function showError(message: string) {
+      setFormError(message)
+    }
+
     if (payloadItems.length === 0) {
-      setFormError('Pilih minimal satu barang untuk dibeli.')
+      showError('Pilih minimal satu barang untuk dibeli.')
       return
     }
 
     if (payloadItems.some((item) => item.quantity < 1)) {
-      setFormError('Jumlah setiap barang minimal 1.')
+      showError('Jumlah setiap barang minimal 1.')
+      return
+    }
+
+    if (payloadItems.some((item) => item.unit_cost < 0)) {
+      showError('Harga beli tidak boleh negatif.')
       return
     }
 
@@ -151,7 +167,7 @@ export function PurchasesPage() {
             Catat pembelian barang untuk menambah persediaan toko.
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button className="w-full sm:w-auto" onClick={openCreate}>
           <Plus className="h-4 w-4" /> Tambah Pembelian
         </Button>
       </div>
@@ -198,8 +214,8 @@ export function PurchasesPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
+          <div className="overflow-x-auto px-4 pb-4 sm:px-0 sm:pb-0">
+            <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Invoice</th>
@@ -214,24 +230,28 @@ export function PurchasesPage() {
               <tbody className="divide-y divide-slate-100">
                 {purchasesQuery.data?.data.map((purchase) => (
                   <tr key={purchase.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
+                    <td data-label="Invoice" className="px-4 py-3">
                       <p className="font-medium text-slate-800">{purchase.invoice_number}</p>
                       {purchase.notes && (
                         <p className="max-w-xs truncate text-xs text-slate-500">{purchase.notes}</p>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td data-label="Supplier" className="px-4 py-3 text-slate-600">
                       {purchase.supplier_name || '-'}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{purchase.purchased_at}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">
+                    <td data-label="Tanggal" className="px-4 py-3 text-slate-600">
+                      {purchase.purchased_at}
+                    </td>
+                    <td data-label="Jumlah Item" className="px-4 py-3 text-right text-slate-600">
                       {formatNumber(purchase.items_count ?? 0)}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-800">
+                    <td data-label="Total" className="px-4 py-3 text-right font-semibold text-slate-800">
                       {formatCurrency(purchase.total)}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{purchase.user_name}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Dicatat Oleh" className="px-4 py-3 text-slate-600">
+                      {purchase.user_name}
+                    </td>
+                    <td data-label="" className="px-4 py-3">
                       <div className="flex justify-end">
                         <button
                           type="button"
@@ -261,7 +281,7 @@ export function PurchasesPage() {
         onClose={closeCreate}
         className="max-w-3xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {formError && (
             <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-inset ring-red-200">
               {formError}
@@ -424,8 +444,8 @@ function PurchaseDetail({ purchase }: { purchase: Purchase }) {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200">
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
+      <div className="overflow-x-auto rounded-lg border border-slate-200 p-3 sm:p-0">
+        <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-3 py-2 font-semibold">Barang</th>
@@ -437,14 +457,16 @@ function PurchaseDetail({ purchase }: { purchase: Purchase }) {
           <tbody className="divide-y divide-slate-100">
             {(purchase.items ?? []).map((item) => (
               <tr key={item.id}>
-                <td className="px-3 py-2 text-slate-700">{item.product_name}</td>
-                <td className="px-3 py-2 text-right text-slate-600">
+                <td data-label="Barang" className="px-3 py-2 text-slate-700">
+                  {item.product_name}
+                </td>
+                <td data-label="Jumlah" className="px-3 py-2 text-right text-slate-600">
                   {formatNumber(item.quantity)} {item.unit}
                 </td>
-                <td className="px-3 py-2 text-right text-slate-600">
+                <td data-label="Harga" className="px-3 py-2 text-right text-slate-600">
                   {formatCurrency(item.unit_cost)}
                 </td>
-                <td className="px-3 py-2 text-right font-medium text-slate-800">
+                <td data-label="Subtotal" className="px-3 py-2 text-right font-medium text-slate-800">
                   {formatCurrency(item.subtotal)}
                 </td>
               </tr>

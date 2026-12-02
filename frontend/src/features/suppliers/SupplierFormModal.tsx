@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Input, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
+import { isValidEmail } from '../../lib/utils'
 import type { Supplier } from '../../types'
 import type { SupplierInput } from './api'
 
@@ -30,6 +31,7 @@ export function SupplierFormModal({
   const [address, setAddress] = useState('')
   const [notes, setNotes] = useState('')
   const [isActive, setIsActive] = useState(true)
+  const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!open) {
@@ -43,10 +45,28 @@ export function SupplierFormModal({
     setAddress(supplier?.address ?? '')
     setNotes(supplier?.notes ?? '')
     setIsActive(supplier?.is_active ?? true)
+    setErrors({})
   }, [open, supplier])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    const nextErrors: Record<string, string> = {}
+
+    if (name.trim().length < 2) {
+      nextErrors.name = 'Nama supplier minimal 2 karakter.'
+    }
+
+    if (email.trim() && !isValidEmail(email)) {
+      nextErrors.email = 'Format email tidak valid.'
+    }
+
+    setErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+
     onSubmit({
       name: name.trim(),
       contact_person: contactPerson.trim(),
@@ -66,14 +86,18 @@ export function SupplierFormModal({
       description="Simpan informasi kontak supplier untuk kebutuhan pembelian."
       className="max-w-2xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Nama Supplier"
             name="name"
             required
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value)
+              setErrors((prev) => ({ ...prev, name: '' }))
+            }}
+            error={errors.name}
             placeholder="PT Sumber Makmur"
           />
           <Input
@@ -95,7 +119,11 @@ export function SupplierFormModal({
             name="email"
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setErrors((prev) => ({ ...prev, email: '' }))
+            }}
+            error={errors.email}
             placeholder="sales@supplier.test"
           />
         </div>

@@ -27,6 +27,10 @@ export function formatDateTime(value?: string | null): string {
   }).format(new Date(value))
 }
 
+export function isValidEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+}
+
 export function initials(name: string): string {
   return name
     .split(' ')
